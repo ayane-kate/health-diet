@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}测试页面 - 饮食健康管理{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">简单测试页面</h5>
+                </div>
+                <div class="card-body">
+                    {% if error_message %}
+                    <div class="alert alert-danger">
+                        <h5><i class="bi bi-exclamation-triangle-fill me-2"></i>发生错误</h5>
+                        <p>{{ error_message }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    <p>日期: {{ selected_date }}</p>
+                    <p>卡路里: {{ daily_totals.calories }}</p>
+                    <p>蛋白质: {{ daily_totals.protein }}g ({{ nutrient_percentages.protein }}%)</p>
+                    <p>碳水: {{ daily_totals.carbs }}g ({{ nutrient_percentages.carbs }}%)</p>
+                    <p>脂肪: {{ daily_totals.fat }}g ({{ nutrient_percentages.fat }}%)</p>
+                    {% if daily_totals.fiber is defined %}
+                    <p>膳食纤维: {{ daily_totals.fiber }}g</p>
+                    {% endif %}
+                    {% if daily_totals.sugar is defined %}
+                    <p>糖: {{ daily_totals.sugar }}g</p>
+                    {% endif %}
+                    {% if daily_totals.sodium is defined %}
+                    <p>钠: {{ daily_totals.sodium }}mg</p>
+                    {% endif %}
+                    <p>食物记录数: {{ food_records|length }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 
