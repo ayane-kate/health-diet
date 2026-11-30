@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+
+{% block title %}食物记录列表 - 饮食健康管理{% endblock %}
+
+{% block additional_styles %}
+.day-header {
+    background-color: var(--primary-light);
+    margin-top: 15px;
+    margin-bottom: 10px;
+    padding: 8px 15px;
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.day-header h5 {
+    margin-bottom: 0;
+    font-weight: 600;
+}
+
+.meal-type-badge {
+    font-size: 0.75rem;
+    padding: 0.35em 0.65em;
+    border-radius: 50rem;
+    margin-right: 8px;
+}
+
+.meal-badge-breakfast {
+    background-color: #FFC107;
+    color: #212529;
+}
+
+.meal-badge-lunch {
+    background-color: #FD7E14;
+    color: white;
+}
+
+.meal-badge-dinner {
+    background-color: #6f42c1;
+    color: white;
+}
+
+.meal-badge-snack {
+    background-color: #20c997;
+    color: white;
+}
+
+.food-list-item {
+    border-left: 4px solid transparent;
+    transition: all 0.2s ease;
+    padding: 10px 15px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    background-color: white;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+}
+
+.food-list-item:hover {
+    border-left-color: var(--primary-color);
+    background-color: var(--primary-light);
+}
+
+.food-list-item-breakfast {
+    border-left-color: #FFC107;
+}
+
+.food-list-item-lunch {
+    border-left-color: #FD7E14;
+}
+
+.food-list-item-dinner {
+    border-left-color: #6f42c1;
+}
+
+.food-list-item-snack {
+    border-left-color: #20c997;
+}
+
+.food-list-item .food-name {
+    font-weight: 500;
+}
+
+.food-list-item .food-nutrition {
+    color: #666;
+    font-size: 0.85rem;
+}
+
+.food-list-item .food-time {
+    color: #666;
+    font-size: 0.85rem;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 30px 20px;
+    background-color: white;
+    border-radius: 10px;
+    margin: 20px 0;
+}
+
+.empty-state i {
+    font-size: 48px;
+    color: #ccc;
+    margin-bottom: 15px;
+}
+
+.empty-state h4 {
+    color: #666;
+    margin-bottom: 10px;
+}
+
+.empty-state p {
+    color: #888;
+    margin-bottom: 20px;
+}
+
+.filter-section {
+    background-color: white;
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 20px;
+}
+
+.date-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.date-nav .btn {
+    padding: 5px 10px;
+    font-size: 0.9rem;
+}
+
+.date-filter-btn.active {
+    background-color: var(--primary-color);
+    color: white;
+}
+{% endblock %}
+
+{% block content %}
+<div class="row mb-3">
+    <div class="col-md-8">
+        <h2>食物记录</h2>
+        <p class="text-muted">查看和管理您的饮食记录</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('record.add_food') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> 添加新记录
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-3">
+        <!-- 筛选面板 -->
+        <div class="card sticky-top" style="top: 20px;">
+            <div class="card-header">
+                <h5 class="mb-0">筛选</h5>
+            </div>
+            <div class="card-body">
+                <form method="GET">
+                    <div class="mb-3">
+                        <label class="form-label">日期范围</label>
+                        <div class="d-flex flex-wrap gap-1">
+                            <a href="{{ url_for('record.list_food', period='today') }}" class="btn btn-sm btn-outline-secondary date-filter-btn {% if period == 'today' %}active{% endif %}">今天</a>
+                            <a href="{{ url_for('record.list_food', period='week') }}" class="btn btn-sm btn-outline-secondary date-filter-btn {% if period == 'week' %}active{% endif %}">本周</a>
+                            <a href="{{ url_for('record.list_food', period='month') }}" class="btn btn-sm btn-outline-secondary date-filter-btn {% if period == 'month' %}active{% endif %}">本月</a>
+                            <a href="{{ url_for('record.list_food', period='all') }}" class="btn btn-sm btn-outline-secondary date-filter-btn {% if period == 'all' %}active{% endif %}">全部</a>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">自定义日期范围</label>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <input type="date" name="start_date" class="form-control form-control-sm" value="{{ start_date }}">
+                            </div>
+                            <div class="col-6">
+                                <input type="date" name="end_date" class="form-control form-control-sm" value="{{ end_date }}">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">餐食类型</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="meal_type" value="breakfast" id="breakfastCheck" {% if 'breakfast' in meal_types %}checked{% endif %}>
+                            <label class="form-check-label" for="breakfastCheck">
+                                早餐
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="meal_type" value="lunch" id="lunchCheck" {% if 'lunch' in meal_types %}checked{% endif %}>
+                            <label class="form-check-label" for="lunchCheck">
+                                午餐
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="meal_type" value="dinner" id="dinnerCheck" {% if 'dinner' in meal_types %}checked{% endif %}>
+                            <label class="form-check-label" for="dinnerCheck">
+                                晚餐
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="meal_type" value="snack" id="snackCheck" {% if 'snack' in meal_types %}checked{% endif %}>
+                            <label class="form-check-label" for="snackCheck">
+                                零食
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-filter"></i> 应用筛选
+                        </button>
+                    </div>
+                    
+                    {% if is_filtered %}
+                    <div class="mt-2">
+                        <a href="{{ url_for('record.list_food') }}" class="btn btn-sm btn-outline-secondary d-block">
+                            <i class="bi bi-x"></i> 清除所有筛选
+                        </a>
+                    </div>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-9">
+        <!-- 食物记录列表 -->
+        {% if records_by_date %}
+            {% for date, foods in records_by_date.items() %}
+                <div class="day-header">
+                    <h5>{{ date.strftime('%Y年%m月%d日') }}</h5>
+                    <a href="{% if is_report_enabled|default(true) %}{{ url_for('report.daily', date=date.strftime('%Y-%m-%d')) }}{% else %}#{% endif %}" class="btn btn-sm btn-primary{% if not is_report_enabled|default(true) %} disabled{% endif %}">
+                        <i class="bi bi-bar-chart"></i> 查看报告
+                    </a>
+                </div>
+                
+                <div class="food-records-container">
+                    {% for food in foods %}
+                        <a href="{{ url_for('record.view_food', food_id=food.id) }}" class="text-decoration-none">
+                            <div class="food-list-item food-list-item-{{ food.meal_type }}">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        {% if food.meal_type == 'breakfast' %}
+                                            <span class="meal-type-badge meal-badge-breakfast">早餐</span>
+                                        {% elif food.meal_type == 'lunch' %}
+                                            <span class="meal-type-badge meal-badge-lunch">午餐</span>
+                                        {% elif food.meal_type == 'dinner' %}
+                                            <span class="meal-type-badge meal-badge-dinner">晚餐</span>
+                                        {% else %}
+                                            <span class="meal-type-badge meal-badge-snack">零食</span>
+                                        {% endif %}
+                                        <span class="food-name">{{ food.food_name }}</span>
+                                    </div>
+                                    <div class="food-time">{{ food.time_added.strftime('%H:%M') }}</div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-md-8">
+                                        <div class="food-nutrition">
+                                            <span class="me-2">份量: {{ food.portion }} {{ food.unit }}</span>
+                                            {% if food.calories %}
+                                            <span class="me-2">热量: {{ food.calories|round|int }} kcal</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 text-end">
+                                        {% if food.has_nutrition_info %}
+                                        <span class="badge bg-success">已分析</span>
+                                        {% else %}
+                                        <span class="badge bg-warning text-dark">未分析</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+            
+            <!-- 分页 -->
+            {% if pagination.pages > 1 %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item {% if pagination.page == 1 %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('record.list_food', page=pagination.prev_num, **request.args) if pagination.has_prev else '#' }}">上一页</a>
+                    </li>
+                    {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if page_num %}
+                            <li class="page-item {% if pagination.page == page_num %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('record.list_food', page=page_num, **request.args) }}">{{ page_num }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    <li class="page-item {% if pagination.page == pagination.pages %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('record.list_food', page=pagination.next_num, **request.args) if pagination.has_next else '#' }}">下一页</a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+            
+        {% else %}
+            <div class="empty-state">
+                <i class="bi bi-journal-text"></i>
+                <h4>暂无食物记录</h4>
+                <p>开始记录您的饮食吧，以便跟踪营养成分摄入情况。</p>
+                <a href="{{ url_for('record.add_food') }}" class="btn btn-primary">添加第一条记录</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %} 
