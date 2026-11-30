@@ -1,0 +1,433 @@
+{% extends "base.html" %}
+
+{% block title %}每日营养报告 - 饮食健康管理{% endblock %}
+
+{% block additional_styles %}
+.daily-report-container {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.date-selector {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.nutrition-card {
+    text-align: center;
+    border-radius: 15px;
+    margin-bottom: 20px;
+    transition: all 0.3s;
+}
+
+.nutrition-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.nutrition-icon {
+    font-size: 36px;
+    margin-bottom: 10px;
+    color: var(--primary-color);
+}
+
+.pie-container {
+    width: 200px;
+    height: 200px;
+    position: relative;
+    margin: 0 auto 30px;
+}
+
+.pie-chart {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+}
+
+.pie-slice {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    clip: rect(0, 200px, 200px, 100px);
+    border-radius: 50%;
+    transform: rotate(0deg);
+}
+
+.pie-slice::before {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    clip: rect(0, 100px, 200px, 0);
+}
+
+.protein-slice {
+    transform: rotate(0deg);
+}
+.protein-slice::before {
+    background-color: #4285F4;
+    transform: rotate(calc(3.6deg * {{ nutrient_percentages.protein|default(0, true) }}));
+}
+
+.carbs-slice {
+    transform: rotate(calc(3.6deg * {{ nutrient_percentages.protein|default(0, true) }}));
+}
+.carbs-slice::before {
+    background-color: #EA4335;
+    transform: rotate(calc(3.6deg * {{ nutrient_percentages.carbs|default(0, true) }}));
+}
+
+.fat-slice {
+    transform: rotate(calc(3.6deg * ({{ nutrient_percentages.protein|default(0, true) }} + {{ nutrient_percentages.carbs|default(0, true) }})));
+}
+.fat-slice::before {
+    background-color: #FBBC05;
+    transform: rotate(calc(3.6deg * {{ nutrient_percentages.fat|default(0, true) }}));
+}
+
+.pie-center {
+    position: absolute;
+    width: 100px;
+    height: 100px;
+    background: #fff;
+    border-radius: 50%;
+    top: 50px;
+    left: 50px;
+    z-index: 10;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 5px rgba(0,0,0,0.1);
+}
+
+.pie-legend {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    margin-right: 15px;
+}
+
+.legend-color {
+    width: 15px;
+    height: 15px;
+    border-radius: 3px;
+    margin-right: 5px;
+}
+
+.protein-color { background-color: #4285F4; }
+.carbs-color { background-color: #EA4335; }
+.fat-color { background-color: #FBBC05; }
+
+.analysis-section {
+    margin-top: 30px;
+}
+
+.analysis-content {
+    white-space: pre-line;
+}
+
+.food-list-item {
+    border-left: 4px solid transparent;
+    transition: all 0.2s ease;
+    padding: 10px 15px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    background-color: white;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+}
+
+.food-list-item-breakfast { border-left-color: #FFC107; }
+.food-list-item-lunch { border-left-color: #FD7E14; }
+.food-list-item-dinner { border-left-color: #6f42c1; }
+.food-list-item-snack { border-left-color: #20c997; }
+
+.meal-type-badge {
+    font-size: 0.75rem;
+    padding: 0.35em 0.65em;
+    border-radius: 50rem;
+    margin-right: 8px;
+}
+
+.meal-badge-breakfast { background-color: #FFC107; color: #212529; }
+.meal-badge-lunch { background-color: #FD7E14; color: white; }
+.meal-badge-dinner { background-color: #6f42c1; color: white; }
+.meal-badge-snack { background-color: #20c997; color: white; }
+{% endblock %}
+
+{% block content %}
+<div class="daily-report-container">
+    <!-- 日期选择器 -->
+    <div class="date-selector">
+        <a href="{{ url_for('report.daily', date=(selected_date - timedelta(days=1)).strftime('%Y-%m-%d')) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-chevron-left"></i> 前一天
+        </a>
+        <h2>{{ selected_date.strftime('%Y年%m月%d日') }} 营养报告</h2>
+        <a href="{{ url_for('report.daily', date=(selected_date + timedelta(days=1)).strftime('%Y-%m-%d')) if selected_date < now.date() else '#' }}" 
+           class="btn btn-outline-secondary {{ 'disabled' if selected_date >= now.date() else '' }}">
+            后一天 <i class="bi bi-chevron-right"></i>
+        </a>
+    </div>
+    
+    <!-- 营养总览 -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">营养总览</h5>
+        </div>
+        <div class="card-body">
+            <!-- 添加饮食限制信息 -->
+            {% if dietary_restrictions %}
+            <div class="alert alert-info mb-3" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-exclamation-triangle-fill me-2" style="font-size: 1.2rem;"></i>
+                    <div>
+                        <strong>饮食限制提醒：</strong> {{ dietary_restrictions }}
+                        <br>
+                        <small class="text-muted">AI分析报告已考虑您的饮食限制，并提供了相应的建议。</small>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="row">
+                <!-- 总热量卡片 -->
+                <div class="col-md-4">
+                    <div class="nutrition-card">
+                        <div class="nutrition-icon">
+                            <i class="bi bi-fire"></i>
+                        </div>
+                        <h5>总热量</h5>
+                        <h3>{{ daily_totals.calories|default(0, true)|round|int }} 千卡</h3>
+                        {% if calorie_goal %}
+                        <div class="progress mt-2">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                style="width: {{ (daily_totals.calories / calorie_goal * 100)|round|int if calorie_goal else 0 }}%" 
+                                aria-valuenow="{{ daily_totals.calories|round|int }}" 
+                                aria-valuemin="0" 
+                                aria-valuemax="{{ calorie_goal|round|int }}">
+                            </div>
+                        </div>
+                        <p class="small text-muted mt-2">目标: {{ calorie_goal|round|int }} 千卡</p>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- 宏营养素分布饼图 -->
+                <div class="col-md-4">
+                    <div class="pie-container">
+                        <div class="pie-chart">
+                            {% if daily_totals.calories > 0 %}
+                            <div class="pie-slice protein-slice"></div>
+                            <div class="pie-slice carbs-slice"></div>
+                            <div class="pie-slice fat-slice"></div>
+                            {% endif %}
+                            <div class="pie-center">
+                                <div>
+                                    <div>营养比例</div>
+                                    <small class="text-muted">{{ daily_totals.records_count|default(0, true) }}个记录</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="pie-legend">
+                            <div class="legend-item">
+                                <div class="legend-color protein-color"></div>
+                                <div>蛋白质 {{ nutrient_percentages.protein|default(0, true) }}%</div>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color carbs-color"></div>
+                                <div>碳水 {{ nutrient_percentages.carbs|default(0, true) }}%</div>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color fat-color"></div>
+                                <div>脂肪 {{ nutrient_percentages.fat|default(0, true) }}%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 营养素详情 -->
+                <div class="col-md-4">
+                    <table class="table">
+                        <tbody>
+                            <tr>
+                                <th style="width: 50%; text-align: left;">蛋白质</th>
+                                <td style="width: 50%; text-align: right;">{{ daily_totals.protein|default(0, true)|round|int }} 克</td>
+                            </tr>
+                            <tr>
+                                <th style="width: 50%; text-align: left;">碳水化合物</th>
+                                <td style="width: 50%; text-align: right;">{{ daily_totals.carbs|default(0, true)|round|int }} 克</td>
+                            </tr>
+                            <tr>
+                                <th style="width: 50%; text-align: left;">脂肪</th>
+                                <td style="width: 50%; text-align: right;">{{ daily_totals.fat|default(0, true)|round|int }} 克</td>
+                            </tr>
+                            {% if daily_totals.fiber %}
+                            <tr>
+                                <th style="width: 50%; text-align: left;">膳食纤维</th>
+                                <td style="width: 50%; text-align: right;">{{ daily_totals.fiber|default(0, true)|round|int }} 克</td>
+                            </tr>
+                            {% endif %}
+                            {% if daily_totals.sugar %}
+                            <tr>
+                                <th style="width: 50%; text-align: left;">糖</th>
+                                <td style="width: 50%; text-align: right;">{{ daily_totals.sugar|default(0, true)|round|int }} 克</td>
+                            </tr>
+                            {% endif %}
+                            {% if daily_totals.sodium %}
+                            <tr>
+                                <th style="width: 50%; text-align: left;">钠</th>
+                                <td style="width: 50%; text-align: right;">{{ daily_totals.sodium|default(0, true)|round|int }} 毫克</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 食物记录 -->
+    <div class="card mt-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">食物记录</h5>
+            <a href="{{ url_for('record.add_food') }}" class="btn btn-sm btn-primary">
+                <i class="bi bi-plus-circle me-1"></i> 添加食物
+            </a>
+        </div>
+        <div class="card-body">
+            {% if food_records %}
+                {% for food in food_records %}
+                <a href="{{ url_for('record.view_food', food_id=food.id) }}" class="text-decoration-none">
+                    <div class="food-list-item food-list-item-{{ food.meal_type }}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                {% if food.meal_type == 'breakfast' %}
+                                    <span class="meal-type-badge meal-badge-breakfast">早餐</span>
+                                {% elif food.meal_type == 'lunch' %}
+                                    <span class="meal-type-badge meal-badge-lunch">午餐</span>
+                                {% elif food.meal_type == 'dinner' %}
+                                    <span class="meal-type-badge meal-badge-dinner">晚餐</span>
+                                {% else %}
+                                    <span class="meal-type-badge meal-badge-snack">零食</span>
+                                {% endif %}
+                                <span class="food-name">{{ food.food_name }}</span>
+                            </div>
+                            <div class="food-time">{{ food.time_added.strftime('%H:%M') }}</div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-md-8">
+                                <div class="food-nutrition">
+                                    <span class="me-2">份量: {{ food.portion }} {{ food.unit }}</span>
+                                    {% if food.calories %}
+                                    <span class="me-2">热量: {{ food.calories|round|int }} kcal</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                {% if food.has_nutrition_info %}
+                                <span class="badge bg-success">已分析</span>
+                                {% else %}
+                                <span class="badge bg-warning text-dark">未分析</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-journal-x text-muted" style="font-size: 36px;"></i>
+                    <p class="mt-2 text-muted">该日没有记录食物</p>
+                    <a href="{{ url_for('record.add_food') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-plus-circle me-1"></i> 添加食物记录
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- 营养分析结果 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">AI 营养分析</h5>
+                    
+                    <!-- 清除缓存按钮 -->
+                    <form action="{{ url_for('report.clear_analysis_cache', date_str=date_str) }}" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="刷新分析结果">
+                            <i class="bi bi-arrow-clockwise"></i> 刷新分析
+                        </button>
+                    </form>
+                </div>
+                
+                <div class="card-body">
+                    <!-- 总体分析 -->
+                    <div class="alert alert-info mb-4">
+                        <h6 class="font-weight-bold">总体分析</h6>
+                        <div>{{ analysis_results.get('analysis', '暂无分析结果') }}</div>
+                    </div>
+                    
+                    <!-- 饮食建议 -->
+                    <div class="alert alert-success">
+                        <h6 class="font-weight-bold">饮食建议</h6>
+                        <div>{{ analysis_results.get('recommendations', '暂无饮食建议') }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 返回按钮 -->
+    <div class="mb-4">
+        <a href="{{ url_for('report.weekly', year=date.year, week=date.strftime('%U')) }}" class="btn btn-secondary">
+            <i class="bi bi-graph-up me-2"></i>查看周报告
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+<script>
+    // 准备图表数据
+    const nutritionData = {
+        protein: {{ daily_totals.protein|default(0, true)|round|int }},
+        fat: {{ daily_totals.fat|default(0, true)|round|int }},
+        carbs: {{ daily_totals.carbs|default(0, true)|round|int }}
+    };
+    
+    const caloriesData = {
+        actual: {{ daily_totals.calories|default(0, true)|round|int }},
+        recommended: {{ recommended_calories|default(2000, true) }}
+    };
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        // 处理格式化
+        let analysisDiv = document.querySelector('.alert-info div');
+        let suggestionDiv = document.querySelector('.alert-success div');
+        
+        // 替换换行符为<br>标签
+        if (analysisDiv && analysisDiv.textContent) {
+            analysisDiv.innerHTML = analysisDiv.textContent.replace(/\n/g, '<br>');
+        }
+        if (suggestionDiv && suggestionDiv.textContent) {
+            suggestionDiv.innerHTML = suggestionDiv.textContent.replace(/\n/g, '<br>');
+        }
+    });
+</script>
+{% endblock %} 
