@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+
+{% block title %}个人资料 - 饮食健康管理{% endblock %}
+
+{% block additional_styles %}
+<style>
+  .profile-container {
+    background-color: #fff;
+    border-radius: 15px;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+    padding: 40px;
+    margin-top: 20px;
+    transition: all 0.3s ease;
+  }
+  
+  .profile-header {
+    text-align: center;
+    margin-bottom: 30px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid var(--primary-light);
+    position: relative;
+  }
+  
+  .profile-header h2 {
+    color: var(--text-color);
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  
+  .profile-avatar {
+    width: 100px;
+    height: 100px;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    background-color: var(--primary-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  }
+  
+  .profile-avatar i {
+    font-size: 40px;
+    color: var(--primary-color);
+  }
+  
+  .form-section {
+    background-color: #fafafa;
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 30px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  }
+  
+  .form-section h4 {
+    color: var(--secondary-color);
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e9ecef;
+    display: flex;
+    align-items: center;
+  }
+  
+  .form-section h4 i {
+    margin-right: 10px;
+    color: var(--primary-color);
+  }
+  
+  .form-group {
+    margin-bottom: 20px;
+  }
+  
+  .form-control {
+    border-radius: 8px;
+    padding: 12px 15px;
+    border: 1px solid #ced4da;
+    transition: all 0.3s;
+  }
+  
+  .form-control:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.2rem rgba(168, 216, 185, 0.25);
+  }
+  
+  .form-control-label {
+    font-weight: 500;
+    margin-bottom: 8px;
+    display: block;
+    color: #555;
+  }
+  
+  .btn-profile-save {
+    background-image: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    border-radius: 30px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s;
+  }
+  
+  .btn-profile-save:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+  }
+  
+  .invalid-feedback {
+    font-size: 80%;
+    margin-top: 5px;
+  }
+  
+  @media (max-width: 768px) {
+    .profile-container {
+      padding: 20px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="profile-container">
+        <div class="profile-header">
+          <div class="profile-avatar">
+            <i class="bi bi-person"></i>
+          </div>
+          <h2>{{ title }}</h2>
+          <p class="text-muted">完善您的个人资料，获取更精准的健康建议</p>
+        </div>
+        
+        <form method="POST" action="" class="needs-validation" novalidate>
+          {{ form.hidden_tag() }}
+          
+          <!-- 基本信息 -->
+          <div class="form-section">
+            <h4><i class="bi bi-person-circle"></i>基本信息</h4>
+            <div class="form-group">
+              {{ form.username.label(class="form-control-label") }}
+              {% if form.username.errors %}
+                {{ form.username(class="form-control is-invalid") }}
+                <div class="invalid-feedback">
+                  {% for error in form.username.errors %}
+                    <span>{{ error }}</span>
+                  {% endfor %}
+                </div>
+              {% else %}
+                {{ form.username(class="form-control") }}
+              {% endif %}
+            </div>
+            
+            <div class="row">
+              <div class="col-md-6">
+                <div class="form-group">
+                  {{ form.gender.label(class="form-control-label") }}
+                  {% if form.gender.errors %}
+                    {{ form.gender(class="form-control is-invalid") }}
+                    <div class="invalid-feedback">
+                      {% for error in form.gender.errors %}
+                        <span>{{ error }}</span>
+                      {% endfor %}
+                    </div>
+                  {% else %}
+                    {{ form.gender(class="form-control") }}
+                  {% endif %}
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-group">
+                  {{ form.age.label(class="form-control-label") }}
+                  {% if form.age.errors %}
+                    {{ form.age(class="form-control is-invalid") }}
+                    <div class="invalid-feedback">
+                      {% for error in form.age.errors %}
+                        <span>{{ error }}</span>
+                      {% endfor %}
+                    </div>
+                  {% else %}
+                    {{ form.age(class="form-control") }}
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 身体数据 -->
+          <div class="form-section">
+            <h4><i class="bi bi-rulers"></i>身体数据</h4>
+            <div class="row">
+              <div class="col-md-6">
+                <div class="form-group">
+                  {{ form.height.label(class="form-control-label") }}
+                  {% if form.height.errors %}
+                    {{ form.height(class="form-control is-invalid") }}
+                    <div class="invalid-feedback">
+                      {% for error in form.height.errors %}
+                        <span>{{ error }}</span>
+                      {% endfor %}
+                    </div>
+                  {% else %}
+                    {{ form.height(class="form-control") }}
+                  {% endif %}
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-group">
+                  {{ form.weight.label(class="form-control-label") }}
+                  {% if form.weight.errors %}
+                    {{ form.weight(class="form-control is-invalid") }}
+                    <div class="invalid-feedback">
+                      {% for error in form.weight.errors %}
+                        <span>{{ error }}</span>
+                      {% endfor %}
+                    </div>
+                  {% else %}
+                    {{ form.weight(class="form-control") }}
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            
+            <div class="form-group">
+              {{ form.target_weight.label(class="form-control-label") }}
+              {% if form.target_weight.errors %}
+                {{ form.target_weight(class="form-control is-invalid") }}
+                <div class="invalid-feedback">
+                  {% for error in form.target_weight.errors %}
+                    <span>{{ error }}</span>
+                  {% endfor %}
+                </div>
+              {% else %}
+                {{ form.target_weight(class="form-control") }}
+              {% endif %}
+            </div>
+          </div>
+          
+          <!-- 健康目标 -->
+          <div class="form-section">
+            <h4><i class="bi bi-bullseye"></i>健康目标</h4>
+            <div class="form-group">
+              {{ form.activity_level.label(class="form-control-label") }}
+              {% if form.activity_level.errors %}
+                {{ form.activity_level(class="form-control is-invalid") }}
+                <div class="invalid-feedback">
+                  {% for error in form.activity_level.errors %}
+                    <span>{{ error }}</span>
+                  {% endfor %}
+                </div>
+              {% else %}
+                {{ form.activity_level(class="form-control") }}
+              {% endif %}
+            </div>
+            
+            <div class="form-group">
+              {{ form.goal.label(class="form-control-label") }}
+              {{ form.goal(class="form-control") }}
+            </div>
+            
+            <div class="form-group">
+              {{ form.dietary_restrictions.label(class="form-control-label") }}
+              {{ form.dietary_restrictions(class="form-control", rows=3, placeholder="例如：无麸质、素食主义者、对坚果过敏等") }}
+            </div>
+          </div>
+          
+          <div class="form-group text-center">
+            {{ form.submit(class="btn btn-profile-save") }}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} 
