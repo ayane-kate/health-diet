@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}水分记录 - 饮食健康管理{% endblock %}
+
+{% block additional_styles %}
+<style>
+.record-item {
+    border-radius: 10px;
+    margin-bottom: 10px;
+    transition: all 0.3s;
+}
+
+.record-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.progress {
+    height: 12px;
+    border-radius: 6px;
+}
+
+.section-title {
+    margin: 30px 0 20px;
+    color: var(--primary-dark);
+    font-weight: 600;
+}
+
+.record-date {
+    font-weight: 600;
+    color: var(--primary-dark);
+    margin-bottom: 15px;
+}
+
+.record-stats {
+    background-color: var(--primary-light);
+    padding: 20px;
+    border-radius: 15px;
+    margin-bottom: 25px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <h2 class="text-center section-title">我的水分记录</h2>
+            
+            <!-- 今日统计 -->
+            <div class="record-stats">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h4>今日水分摄入</h4>
+                        <h2 class="mb-3">{{ today_total }} <small class="text-muted">ml</small></h2>
+                        <div class="progress mb-2">
+                            <div class="progress-bar bg-info" role="progressbar" style="width: {{ (today_total / 2000 * 100)|round|int }}%" 
+                                 aria-valuenow="{{ today_total }}" aria-valuemin="0" aria-valuemax="2000">
+                            </div>
+                        </div>
+                        <p class="small text-muted">建议每日摄入水分：2000ml</p>
+                    </div>
+                    <div class="col-md-6 text-end d-flex flex-column justify-content-center">
+                        <a href="{{ url_for('main.add_water_page') }}" class="btn btn-primary">
+                            <i class="bi bi-plus-circle me-2"></i>添加水分记录
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 今日记录 -->
+            <h4 class="record-date">{{ today.strftime('%Y年%m月%d日') }} {{ ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'][today.weekday()] }}</h4>
+            
+            {% if today_records %}
+                {% for record in today_records %}
+                    <div class="card record-item">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h5 class="mb-1">{{ record.amount }} ml</h5>
+                                    <p class="text-muted small mb-0">{{ record.created_at.strftime('%H:%M') }}</p>
+                                </div>
+                                <form action="{{ url_for('main.delete_water', record_id=record.id) }}" method="POST" onsubmit="return confirm('确定要删除这条记录吗？');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-droplet-half text-muted" style="font-size: 48px;"></i>
+                    <p class="mt-3 text-muted">今天还没有水分记录</p>
+                </div>
+            {% endif %}
+            
+            <!-- 其他日期记录 -->
+            {% if other_dates %}
+                {% for date, records in other_dates.items() %}
+                    <h4 class="record-date mt-5">{{ date.strftime('%Y年%m月%d日') }} {{ ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'][date.weekday()] }}</h4>
+                    
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span>总计: <strong>{{ records.total }} ml</strong></span>
+                            <div class="progress w-75">
+                                <div class="progress-bar bg-info" role="progressbar" style="width: {{ (records.total / 2000 * 100)|round|int }}%" 
+                                    aria-valuenow="{{ records.total }}" aria-valuemin="0" aria-valuemax="2000">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% for record in records.items %}
+                        <div class="card record-item">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h5 class="mb-1">{{ record.amount }} ml</h5>
+                                        <p class="text-muted small mb-0">{{ record.created_at.strftime('%H:%M') }}</p>
+                                    </div>
+                                    <form action="{{ url_for('main.delete_water', record_id=record.id) }}" method="POST" onsubmit="return confirm('确定要删除这条记录吗？');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% endfor %}
+            {% endif %}
+            
+            <div class="text-center mt-4 mb-5">
+                <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-2"></i>返回首页
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 
