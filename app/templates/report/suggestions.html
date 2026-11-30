@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+
+{% block title %}饮食建议{% endblock %}
+
+{% block styles %}
+{{ super() }}
+<style>
+    .suggestions-container {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+    
+    .suggestion-card {
+        margin-bottom: 20px;
+        border-radius: 10px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    
+    .suggestion-card .card-header {
+        background-color: #f8f9fa;
+        border-radius: 10px 10px 0 0;
+        font-weight: bold;
+        color: #356859;
+    }
+    
+    .badge-bmi {
+        font-size: 0.9rem;
+        padding: 5px 10px;
+        margin-left: 5px;
+    }
+    
+    .status-value {
+        font-size: 1.2rem;
+        font-weight: bold;
+    }
+    
+    .meal-icon {
+        width: 24px;
+        height: 24px;
+        margin-right: 8px;
+    }
+    
+    .suggestion-list {
+        list-style-type: none;
+        padding-left: 0;
+    }
+    
+    .suggestion-list li {
+        margin-bottom: 8px;
+        padding-left: 20px;
+        position: relative;
+    }
+    
+    .suggestion-list li:before {
+        content: "•";
+        position: absolute;
+        left: 0;
+        color: #356859;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container suggestions-container">
+    <h1 class="text-center mb-4">个性化饮食建议</h1>
+    
+    <!-- 用户状态信息 -->
+    <div class="card suggestion-card mb-4">
+        <div class="card-header">
+            <i class="bi bi-person-check-fill me-2"></i>您的健康状态
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4 text-center">
+                    <div class="mb-2">BMI指数</div>
+                    <div class="status-value">
+                        {{ suggestions.status.bmi }}
+                        {% if suggestions.status.bmi_status == '偏瘦' %}
+                            <span class="badge badge-info badge-bmi">{{ suggestions.status.bmi_status }}</span>
+                        {% elif suggestions.status.bmi_status == '正常' %}
+                            <span class="badge badge-success badge-bmi">{{ suggestions.status.bmi_status }}</span>
+                        {% elif suggestions.status.bmi_status == '超重' %}
+                            <span class="badge badge-warning badge-bmi">{{ suggestions.status.bmi_status }}</span>
+                        {% else %}
+                            <span class="badge badge-danger badge-bmi">{{ suggestions.status.bmi_status }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-4 text-center">
+                    <div class="mb-2">基础代谢率(BMR)</div>
+                    <div class="status-value">{{ suggestions.status.bmr }} 卡路里/天</div>
+                </div>
+                <div class="col-md-4 text-center">
+                    <div class="mb-2">推荐每日摄入</div>
+                    <div class="status-value">{{ suggestions.status.daily_calories }} 卡路里/天</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 一般性建议 -->
+    <div class="card suggestion-card mb-4">
+        <div class="card-header">
+            <i class="bi bi-lightbulb-fill me-2"></i>综合饮食建议
+        </div>
+        <div class="card-body">
+            <p>{{ suggestions.general_advice|safe }}</p>
+        </div>
+    </div>
+    
+    <!-- 各餐饮食建议 -->
+    <h2 class="text-center mb-4">每日餐饮建议</h2>
+    <div class="row">
+        <!-- 早餐建议 -->
+        <div class="col-md-6">
+            <div class="card suggestion-card">
+                <div class="card-header">
+                    <img src="{{ url_for('static', filename='icons/breakfast.svg') }}" alt="早餐" class="meal-icon">
+                    早餐建议
+                </div>
+                <div class="card-body">
+                    <p>{{ suggestions.meal_suggestions.breakfast|safe }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 午餐建议 -->
+        <div class="col-md-6">
+            <div class="card suggestion-card">
+                <div class="card-header">
+                    <img src="{{ url_for('static', filename='icons/lunch.svg') }}" alt="午餐" class="meal-icon">
+                    午餐建议
+                </div>
+                <div class="card-body">
+                    <p>{{ suggestions.meal_suggestions.lunch|safe }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mt-4">
+        <!-- 晚餐建议 -->
+        <div class="col-md-6">
+            <div class="card suggestion-card">
+                <div class="card-header">
+                    <img src="{{ url_for('static', filename='icons/dinner.svg') }}" alt="晚餐" class="meal-icon">
+                    晚餐建议
+                </div>
+                <div class="card-body">
+                    <p>{{ suggestions.meal_suggestions.dinner|safe }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 零食建议 -->
+        <div class="col-md-6">
+            <div class="card suggestion-card">
+                <div class="card-header">
+                    <img src="{{ url_for('static', filename='icons/snack.svg') }}" alt="零食" class="meal-icon">
+                    零食建议
+                </div>
+                <div class="card-body">
+                    <p>{{ suggestions.meal_suggestions.snacks|safe }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 饮品建议 -->
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card suggestion-card">
+                <div class="card-header">
+                    <img src="{{ url_for('static', filename='icons/drinks.svg') }}" alt="饮品" class="meal-icon">
+                    饮品建议
+                </div>
+                <div class="card-body">
+                    <p>{{ suggestions.meal_suggestions.drinks|safe }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 刷新按钮 -->
+    <div class="text-center mt-4">
+        <div class="row justify-content-center">
+            <div class="col-auto me-2">
+                <a href="{{ url_for('report.suggestions') }}" class="btn btn-primary">
+                    <i class="bi bi-arrow-clockwise me-2"></i>刷新页面
+                </a>
+            </div>
+            <div class="col-auto">
+                <form action="{{ url_for('report.clear_suggestions_cache') }}" method="post">
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-stars me-2"></i>重新生成AI建议
+                    </button>
+                </form>
+                <small class="form-text text-muted">注：如修改了饮食限制，请点此重新生成</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 确保所有建议文本正确显示格式
+        // 尽管我们使用了|safe过滤器，但这提供了额外的保障
+        let suggestionTexts = document.querySelectorAll('.card-body p');
+        
+        suggestionTexts.forEach(function(element) {
+            if (element && element.innerHTML) {
+                // 确保换行符被正确地转换为<br>标签
+                let content = element.innerHTML;
+                if (content.indexOf('<br>') === -1) {
+                    element.innerHTML = content.replace(/\n/g, '<br>');
+                }
+            }
+        });
+    });
+</script>
+{% endblock %} 
