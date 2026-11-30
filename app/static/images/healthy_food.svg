@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="500" height="300" viewBox="0 0 500 300" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景 -->
+  <rect width="500" height="300" fill="#e8f5e9" rx="15" ry="15"/>
+  
+  <!-- 盘子 -->
+  <ellipse cx="250" cy="170" rx="130" ry="40" fill="#ffffff" stroke="#cccccc" stroke-width="2"/>
+  
+  <!-- 水果和蔬菜组合 -->
+  <!-- 苹果 -->
+  <circle cx="190" cy="140" r="25" fill="#ff5252"/>
+  <path d="M 190 115 Q 195 110 200 115" stroke="#4c8c4a" stroke-width="2" fill="none"/>
+  
+  <!-- 西蓝花 -->
+  <g transform="translate(250, 135)">
+    <circle cx="0" cy="0" r="20" fill="#4caf50"/>
+    <circle cx="-10" cy="-10" r="8" fill="#388e3c"/>
+    <circle cx="10" cy="-10" r="8" fill="#388e3c"/>
+    <circle cx="0" cy="-15" r="8" fill="#388e3c"/>
+    <rect x="-5" y="10" width="10" height="15" fill="#7cb342"/>
+  </g>
+  
+  <!-- 胡萝卜 -->
+  <g transform="translate(300, 140)">
+    <path d="M 0 -5 L 20 25 L -20 25 Z" fill="#ff9800"/>
+    <g transform="translate(0, -10)">
+      <path d="M -2 0 C -2 -10 2 -10 2 0" stroke="#4caf50" stroke-width="2" fill="none"/>
+      <path d="M -8 -2 C -8 -12 -4 -12 -4 -2" stroke="#4caf50" stroke-width="2" fill="none"/>
+      <path d="M 4 -2 C 4 -12 8 -12 8 -2" stroke="#4caf50" stroke-width="2" fill="none"/>
+    </g>
+  </g>
+  
+  <!-- 香蕉 -->
+  <g transform="translate(210, 160)">
+    <path d="M -15 -15 Q -30 0 -20 15 Q 0 25 20 15 Q 30 0 15 -15" fill="#ffd54f"/>
+  </g>
+  
+  <!-- 水杯 -->
+  <g transform="translate(350, 150)">
+    <path d="M -15 -20 L -10 20 L 10 20 L 15 -20 Z" fill="#bbdefb"/>
+    <path d="M -15 -20 L 15 -20" stroke="#2196f3" stroke-width="2"/>
+  </g>
+  
+  <!-- 文字：健康饮食 -->
+  <text x="250" y="240" font-family="Arial, sans-serif" font-size="24" text-anchor="middle" fill="#2e7d32" font-weight="bold">健康饮食</text>
+</svg> 
