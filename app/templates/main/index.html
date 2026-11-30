@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 饮食健康管理{% endblock %}
+
+{% block additional_styles %}
+<style>
+.dashboard-card {
+    border-radius: 15px;
+    margin-bottom: 20px;
+    transition: all 0.3s;
+}
+
+.dashboard-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.dashboard-card .icon {
+    font-size: 36px;
+    margin-bottom: 10px;
+    color: var(--primary-color);
+}
+
+.welcome-section {
+    background-color: var(--primary-light);
+    padding: 25px;
+    border-radius: 15px;
+    margin-bottom: 30px;
+}
+
+.welcome-heading {
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: #265c42;
+}
+
+.progress {
+    height: 10px;
+    border-radius: 5px;
+}
+
+.nutrition-icon {
+    font-size: 24px;
+    margin-right: 10px;
+}
+
+.protein-color { color: #4285F4; }
+.carbs-color { color: #EA4335; }
+.fat-color { color: #FBBC05; }
+
+.recent-food-item {
+    padding: 12px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    background-color: white;
+    transition: background-color 0.2s;
+}
+
+.recent-food-item:hover {
+    background-color: var(--primary-light);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- 欢迎区域 -->
+<div class="welcome-section">
+    <div class="row align-items-center">
+        <div class="col-md-6">
+            <h2 class="welcome-heading">欢迎回来, {{ current_user.username }}!</h2>
+            <p>今天是 {{ now.strftime('%Y年%m月%d日') }} {{ ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'][now.weekday()] }}，继续保持良好的饮食习惯！</p>
+        </div>
+        <div class="col-md-6 text-md-end">
+            <a href="{{ url_for('record.add_food') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-1"></i> 添加今日饮食
+            </a>
+            <a href="{{ url_for('report.daily') }}" class="btn btn-outline-secondary ms-2">
+                <i class="bi bi-bar-chart me-1"></i> 查看今日报告
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 左侧 - 统计卡片和进度 -->
+    <div class="col-lg-8">
+        <!-- 统计卡片 -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card dashboard-card">
+                    <div class="card-body text-center">
+                        <div class="icon">
+                            <i class="bi bi-fire"></i>
+                        </div>
+                        <h5>今日热量</h5>
+                        <h3>{{ today_data.calories|default(0, true)|round|int }} kcal</h3>
+                        <div class="progress mt-2">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ (today_data.calories|default(0, true) / calorie_goal|default(2000, true) * 100)|round|int if calorie_goal else 0 }}%" 
+                                aria-valuenow="{{ today_data.calories|default(0, true)|round|int }}" aria-valuemin="0" aria-valuemax="{{ calorie_goal|default(2000, true)|round|int }}">
+                            </div>
+                        </div>
+                        <p class="small text-muted mt-2">目标: {{ calorie_goal|default(2000, true)|round|int }} kcal</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card dashboard-card">
+                    <div class="card-body text-center">
+                        <div class="icon">
+                            <i class="bi bi-cup-hot"></i>
+                        </div>
+                        <h5>今日水分</h5>
+                        <h3>{{ water_intake|default(0, true) }} ml</h3>
+                        <div class="progress mt-2">
+                            <div class="progress-bar bg-info" role="progressbar" style="width: {{ (water_intake|default(0, true) / 2000 * 100)|round|int }}%" 
+                                aria-valuenow="{{ water_intake|default(0, true) }}" aria-valuemin="0" aria-valuemax="2000">
+                            </div>
+                        </div>
+                        <p class="small text-muted mt-2">目标: 2000 ml</p>
+                        <div class="d-flex gap-2">
+                            <a href="{{ url_for('main.add_water_page') }}" class="btn btn-sm btn-outline-info flex-grow-1">
+                                <i class="bi bi-plus-circle me-1"></i> 添加水分
+                            </a>
+                            <a href="{{ url_for('main.water_records') }}" class="btn btn-sm btn-outline-secondary flex-grow-1">
+                                <i class="bi bi-list me-1"></i> 历史记录
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 营养素分布 -->
+        <div class="card dashboard-card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">今日营养素分布</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="bi bi-circle-fill protein-color nutrition-icon"></i>
+                            <div>
+                                <h6 class="mb-0">蛋白质</h6>
+                                <p class="mb-0">{{ today_data.protein|default(0, true)|round|int }} g</p>
+                            </div>
+                        </div>
+                        <div class="progress mb-4">
+                            <div class="progress-bar" role="progressbar" style="width: {{ (today_data.protein|default(0, true) / protein_goal|default(50, true) * 100)|round|int }}%; background-color: #4285F4" 
+                                aria-valuenow="{{ today_data.protein|default(0, true)|round|int }}" aria-valuemin="0" aria-valuemax="{{ protein_goal|default(50, true) }}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="bi bi-circle-fill carbs-color nutrition-icon"></i>
+                            <div>
+                                <h6 class="mb-0">碳水化合物</h6>
+                                <p class="mb-0">{{ today_data.carbs|default(0, true)|round|int }} g</p>
+                            </div>
+                        </div>
+                        <div class="progress mb-4">
+                            <div class="progress-bar" role="progressbar" style="width: {{ (today_data.carbs|default(0, true) / carbs_goal|default(250, true) * 100)|round|int }}%; background-color: #EA4335" 
+                                aria-valuenow="{{ today_data.carbs|default(0, true)|round|int }}" aria-valuemin="0" aria-valuemax="{{ carbs_goal|default(250, true) }}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="bi bi-circle-fill fat-color nutrition-icon"></i>
+                            <div>
+                                <h6 class="mb-0">脂肪</h6>
+                                <p class="mb-0">{{ today_data.fat|default(0, true)|round|int }} g</p>
+                            </div>
+                        </div>
+                        <div class="progress mb-4">
+                            <div class="progress-bar" role="progressbar" style="width: {{ (today_data.fat|default(0, true) / fat_goal|default(70, true) * 100)|round|int }}%; background-color: #FBBC05" 
+                                aria-valuenow="{{ today_data.fat|default(0, true)|round|int }}" aria-valuemin="0" aria-valuemax="{{ fat_goal|default(70, true) }}">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 右侧 - 最近记录和快捷功能 -->
+    <div class="col-lg-4">
+        <!-- 最近记录 -->
+        <div class="card dashboard-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">最近记录</h5>
+                <a href="{{ url_for('record.list_food') }}" class="text-decoration-none">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if recent_foods %}
+                    {% for food in recent_foods %}
+                        <div class="recent-food-item">
+                            <div class="d-flex justify-content-between">
+                                <strong>{{ food.food_name }}</strong>
+                                <span class="text-muted small">{{ food.formatted_time }}</span>
+                            </div>
+                            <div>
+                                <span class="badge {% if food.meal_type == 'breakfast' %}bg-warning{% elif food.meal_type == 'lunch' %}bg-success{% elif food.meal_type == 'dinner' %}bg-primary{% else %}bg-info{% endif %} me-1">
+                                    {{ {'breakfast': '早餐', 'lunch': '午餐', 'dinner': '晚餐', 'snack': '零食'}[food.meal_type] }}
+                                </span>
+                                {% if food.calories %}<span class="small">{{ food.calories|round|int }} kcal</span>{% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-journal-x text-muted" style="font-size: 36px;"></i>
+                        <p class="mt-2 text-muted">今天还没有记录</p>
+                        <a href="{{ url_for('record.add_food') }}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-plus-circle me-1"></i> 添加食物记录
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- 快捷功能 -->
+        <div class="card dashboard-card">
+            <div class="card-header">
+                <h5 class="mb-0">快捷功能</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('record.add_food') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-plus-circle me-2"></i> 添加食物记录
+                    </a>
+                    <a href="{{ url_for('report.daily') }}" class="btn btn-outline-success">
+                        <i class="bi bi-bar-chart me-2"></i> 查看营养报告
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block additional_scripts %}
+{% endblock %} 
