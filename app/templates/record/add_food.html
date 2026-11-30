@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}编辑{% else %}添加{% endif %}食物记录 - 饮食健康管理{% endblock %}
+
+{% block additional_styles %}
+.form-label {
+    font-weight: 500;
+}
+
+.form-text {
+    font-size: 0.875rem;
+    color: #6c757d;
+}
+
+.unit-addon {
+    background-color: var(--primary-light);
+    color: #2c6a4a;
+    font-weight: 500;
+}
+
+.meal-type {
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.meal-type:hover {
+    transform: translateY(-3px);
+}
+
+.meal-icon {
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+}
+
+.file-upload {
+    border: 2px dashed #ccc;
+    border-radius: 10px;
+    padding: 1.5rem;
+    text-align: center;
+    transition: all 0.2s;
+}
+
+.file-upload:hover {
+    border-color: var(--primary-color);
+}
+
+#image-preview {
+    max-width: 100%;
+    max-height: 200px;
+    display: none;
+    margin-top: 10px;
+}
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">{% if is_edit %}编辑{% else %}添加{% endif %}食物记录</h5>
+    </div>
+    <div class="card-body">
+        <form method="POST" enctype="multipart/form-data">
+            {{ form.hidden_tag() }}
+            
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="food_name" class="form-label">食物名称</label>
+                        {{ form.food_name(class="form-control", placeholder="例如：牛奶、米饭、苹果等") }}
+                        {% if form.food_name.errors %}
+                            <div class="text-danger mt-1">
+                                {% for error in form.food_name.errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="portion" class="form-label">份量</label>
+                            <div class="input-group">
+                                {{ form.portion(class="form-control", placeholder="例如：100、1、0.5等") }}
+                                {{ form.unit(class="form-control", placeholder="克、个、杯等") }}
+                            </div>
+                            {% if form.portion.errors %}
+                                <div class="text-danger mt-1">
+                                    {% for error in form.portion.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="meal_type" class="form-label">餐次</label>
+                            {{ form.meal_type(class="form-select") }}
+                            {% if form.meal_type.errors %}
+                                <div class="text-danger mt-1">
+                                    {% for error in form.meal_type.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="date_added" class="form-label">日期</label>
+                            {{ form.date_added(class="form-control", type="date") }}
+                            {% if form.date_added.errors %}
+                                <div class="text-danger mt-1">
+                                    {% for error in form.date_added.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="time_added" class="form-label">时间</label>
+                            {{ form.time_added(class="form-control", type="time", placeholder="HH:MM") }}
+                            {% if form.time_added.errors %}
+                                <div class="text-danger mt-1">
+                                    {% for error in form.time_added.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">备注</label>
+                        {{ form.notes(class="form-control", placeholder="添加关于这个食物的备注（可选）", rows=2) }}
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label">营养信息（可选）</label>
+                        <div class="form-text mb-2">如果您知道营养信息，可以在这里填写。否则，您可以在保存后使用AI分析。</div>
+                        
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <div class="input-group">
+                                    {{ form.calories(class="form-control", placeholder="热量") }}
+                                    <span class="input-group-text unit-addon">kcal</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="input-group">
+                                    {{ form.protein(class="form-control", placeholder="蛋白质") }}
+                                    <span class="input-group-text unit-addon">g</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <div class="input-group">
+                                    {{ form.fat(class="form-control", placeholder="脂肪") }}
+                                    <span class="input-group-text unit-addon">g</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="input-group">
+                                    {{ form.carbs(class="form-control", placeholder="碳水") }}
+                                    <span class="input-group-text unit-addon">g</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">上传食物图片（可选）</label>
+                        <div class="file-upload">
+                            {{ form.food_image(class="form-control", id="food_image_input", accept="image/jpeg, image/png") }}
+                            <div id="image-preview-container" class="mt-3 text-center d-none">
+                                <img id="image-preview" class="img-thumbnail mx-auto" style="max-height: 200px;" />
+                                <div class="mt-2">
+                                    <button type="button" id="remove-image-btn" class="btn btn-sm btn-outline-danger">删除图片</button>
+                                </div>
+                            </div>
+                            {% if food and food.image_path %}
+                                <div class="mt-2">
+                                    <p class="mb-1">当前图片:</p>
+                                    <img src="{{ url_for('static', filename=food.image_path) }}" class="img-thumbnail" style="max-height: 100px;">
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="d-flex justify-content-between">
+                <a href="{{ url_for('record.list_food') }}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left me-1"></i> 返回列表
+                </a>
+                
+                <div>
+                    {% if not is_edit %}
+                    <button type="submit" name="analyze" value="true" class="btn btn-outline-primary me-2">
+                        <i class="bi bi-lightning me-1"></i> 保存并分析
+                    </button>
+                    {% endif %}
+                    
+                    {{ form.submit(class="btn btn-primary") }}
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+document.addEventListener('DOMContentLoaded', function() {
+    // 为时间字段设置格式化
+    {% if is_edit and food.time_added %}
+        document.getElementById('time_added').value = '{{ food.time_added.strftime("%H:%M") }}';
+    {% endif %}
+    
+    // 图片上传处理
+    const fileInput = document.getElementById('food_image_input');
+    const previewContainer = document.getElementById('image-preview-container');
+    const previewImage = document.getElementById('image-preview');
+    const removeButton = document.getElementById('remove-image-btn');
+    
+    // 文件选择处理
+    fileInput.addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+            const file = this.files[0];
+            
+            // 验证文件类型
+            if (!file.type.match('image/jpeg') && !file.type.match('image/png')) {
+                alert('只支持JPG和PNG格式的图片');
+                this.value = '';
+                return;
+            }
+            
+            // 读取并预览文件
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                previewImage.src = e.target.result;
+                previewContainer.classList.remove('d-none');
+            };
+            
+            reader.onerror = function() {
+                alert('无法读取选择的图片，请重试');
+            };
+            
+            reader.readAsDataURL(file);
+        }
+    });
+    
+    // 删除图片
+    if (removeButton) {
+        removeButton.addEventListener('click', function() {
+            fileInput.value = '';
+            previewImage.src = '';
+            previewContainer.classList.add('d-none');
+        });
+    }
+});
+{% endblock %} 
