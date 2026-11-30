@@ -1,0 +1,405 @@
+{% extends "base.html" %}
+
+{% block title %}每周营养报告 - 饮食健康管理{% endblock %}
+
+{% block additional_styles %}
+.weekly-report-container {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.date-range-selector {
+    margin-bottom: 25px;
+}
+
+.card {
+    margin-bottom: 25px;
+    border-radius: 15px;
+}
+
+.stats-card {
+    text-align: center;
+    transition: all 0.3s;
+}
+
+.stats-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.stats-icon {
+    font-size: 32px;
+    margin-bottom: 10px;
+    color: var(--primary-color);
+}
+
+.chart-container {
+    position: relative;
+    height: 300px;
+    margin-bottom: 20px;
+}
+
+.trend-info {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.trend-icon {
+    margin-right: 10px;
+    font-size: 20px;
+}
+
+.trend-up { color: #28a745; }
+.trend-down { color: #dc3545; }
+.trend-flat { color: #6c757d; }
+{% endblock %}
+
+{% block content %}
+<div class="weekly-report-container">
+    <!-- 页面标题 -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>每周营养报告</h2>
+        <div>
+            <a href="{{ url_for('report.daily') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-calendar-day me-1"></i> 每日报告
+            </a>
+        </div>
+    </div>
+    
+    <!-- 日期范围选择器 -->
+    <div class="card date-range-selector">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('report.weekly') }}">
+                <div class="row">
+                    <div class="col-md-4">
+                        <label class="form-label">日期范围</label>
+                        <div class="d-flex gap-2">
+                            <a href="{{ url_for('report.weekly') }}" class="btn btn-sm btn-outline-secondary {{ 'active' if (end_date - start_date).days == 6 and end_date == now.date() else '' }}">本周</a>
+                            <a href="{{ url_for('report.weekly', start_date=(now.date() - timedelta(days=13)).strftime('%Y-%m-%d'), end_date=(now.date() - timedelta(days=7)).strftime('%Y-%m-%d')) }}" class="btn btn-sm btn-outline-secondary {{ 'active' if (end_date - start_date).days == 6 and end_date == now.date() - timedelta(days=7) else '' }}">上周</a>
+                            <a href="{{ url_for('report.weekly', start_date=(now.date() - timedelta(days=29)).strftime('%Y-%m-%d'), end_date=now.date().strftime('%Y-%m-%d')) }}" class="btn btn-sm btn-outline-secondary {{ 'active' if (end_date - start_date).days == 29 else '' }}">本月</a>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">自定义日期范围</label>
+                        <div class="row">
+                            <div class="col-sm-5">
+                                <input type="date" name="start_date" class="form-control" value="{{ start_date.strftime('%Y-%m-%d') }}">
+                            </div>
+                            <div class="col-sm-2 text-center pt-2">至</div>
+                            <div class="col-sm-5">
+                                <input type="date" name="end_date" class="form-control" value="{{ end_date.strftime('%Y-%m-%d') }}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">应用</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- 统计卡片 -->
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body">
+                    <div class="stats-icon">
+                        <i class="bi bi-fire"></i>
+                    </div>
+                    <h6 class="text-muted">平均每日卡路里</h6>
+                    <h3>{{ weekly_data.averages.calories|round|int }} 千卡</h3>
+                    {% if calorie_goal %}
+                    <div class="progress mt-2">
+                        <div class="progress-bar bg-success" role="progressbar" 
+                            style="width: {{ (weekly_data.averages.calories / calorie_goal * 100)|round|int }}%" 
+                            aria-valuenow="{{ weekly_data.averages.calories|round|int }}" 
+                            aria-valuemin="0" 
+                            aria-valuemax="{{ calorie_goal|round|int }}">
+                        </div>
+                    </div>
+                    <p class="small text-muted mt-2">目标: {{ calorie_goal|round|int }} 千卡</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body">
+                    <div class="stats-icon">
+                        <i class="bi bi-egg-fried"></i>
+                    </div>
+                    <h6 class="text-muted">平均蛋白质</h6>
+                    <h3>{{ weekly_data.averages.protein|round|int }} 克</h3>
+                    <p class="small text-muted mt-2">总计: {{ weekly_data.totals.protein|round|int }} 克</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body">
+                    <div class="stats-icon">
+                        <i class="bi bi-diagram-3"></i>
+                    </div>
+                    <h6 class="text-muted">平均碳水化合物</h6>
+                    <h3>{{ weekly_data.averages.carbs|round|int }} 克</h3>
+                    <p class="small text-muted mt-2">总计: {{ weekly_data.totals.carbs|round|int }} 克</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stats-card">
+                <div class="card-body">
+                    <div class="stats-icon">
+                        <i class="bi bi-droplet"></i>
+                    </div>
+                    <h6 class="text-muted">平均脂肪</h6>
+                    <h3>{{ weekly_data.averages.fat|round|int }} 克</h3>
+                    <p class="small text-muted mt-2">总计: {{ weekly_data.totals.fat|round|int }} 克</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 饮食限制提醒 -->
+    {% if dietary_restrictions %}
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="d-flex align-items-center">
+                <div class="flex-shrink-0 me-3">
+                    <i class="bi bi-info-circle-fill text-info" style="font-size: 2rem;"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <h5 class="card-title">饮食限制提醒</h5>
+                    <p class="card-text">已记录的饮食限制: <strong>{{ dietary_restrictions }}</strong></p>
+                    <p class="card-text text-muted small">AI分析和建议已考虑您的饮食限制。如需修改饮食限制，请到个人资料页面更新。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- 热量趋势图 -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">每日热量趋势</h5>
+        </div>
+        <div class="card-body">
+            <div class="chart-container">
+                <canvas id="weekly_trend_chart"></canvas>
+            </div>
+            
+            <!-- 趋势分析 -->
+            <div class="row">
+                <div class="col-md-6">
+                    {% set first_cal = daily_calories|first %}
+                    {% set last_cal = daily_calories|last %}
+                    {% set trend = 'flat' if first_cal == last_cal else ('up' if last_cal > first_cal else 'down') %}
+                    
+                    <div class="trend-info">
+                        <i class="bi {{ 'bi-arrow-up-circle-fill trend-up' if trend == 'up' else ('bi-arrow-down-circle-fill trend-down' if trend == 'down' else 'bi-dash-circle-fill trend-flat') }} trend-icon"></i>
+                        <div>
+                            <h6 class="mb-0">热量趋势</h6>
+                            <p class="mb-0 text-muted">
+                                {% if trend == 'up' %}与期初相比，期末热量摄入增加了 {{ ((last_cal - first_cal) / first_cal * 100)|round|int if first_cal > 0 else 0 }}%
+                                {% elif trend == 'down' %}与期初相比，期末热量摄入减少了 {{ ((first_cal - last_cal) / first_cal * 100)|round|int if first_cal > 0 else 0 }}%
+                                {% else %}期内热量摄入保持稳定
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    {% set max_cal = daily_calories|max %}
+                    {% set min_cal = daily_calories|min %}
+                    {% set max_index = daily_calories.index(max_cal) %}
+                    {% set min_index = daily_calories.index(min_cal) %}
+                    
+                    <div class="trend-info">
+                        <i class="bi bi-bar-chart-fill trend-icon"></i>
+                        <div>
+                            <h6 class="mb-0">热量波动</h6>
+                            <p class="mb-0 text-muted">
+                                最高: {{ max_cal|round|int }} 千卡 ({{ date_labels[max_index] }})，
+                                最低: {{ min_cal|round|int }} 千卡 ({{ date_labels[min_index] }})
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 营养素趋势图 -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">营养素摄入趋势</h5>
+        </div>
+        <div class="card-body">
+            <div class="chart-container">
+                <canvas id="weekly_nutrition_chart"></canvas>
+            </div>
+            
+            <!-- 营养素分析 -->
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="trend-info">
+                        <i class="bi bi-circle-fill me-2" style="color: #4285F4;"></i>
+                        <div>
+                            <h6 class="mb-0">蛋白质</h6>
+                            <p class="mb-0 text-muted">平均: {{ weekly_data.averages.protein|round|int }} 克/天</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="trend-info">
+                        <i class="bi bi-circle-fill me-2" style="color: #EA4335;"></i>
+                        <div>
+                            <h6 class="mb-0">碳水化合物</h6>
+                            <p class="mb-0 text-muted">平均: {{ weekly_data.averages.carbs|round|int }} 克/天</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="trend-info">
+                        <i class="bi bi-circle-fill me-2" style="color: #FBBC05;"></i>
+                        <div>
+                            <h6 class="mb-0">脂肪</h6>
+                            <p class="mb-0 text-muted">平均: {{ weekly_data.averages.fat|round|int }} 克/天</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 饮食建议 -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">营养分析与建议</h5>
+            
+            <!-- 清除缓存按钮 -->
+            <form action="{{ url_for('report.clear_weekly_cache') }}" method="post" class="d-inline">
+                <input type="hidden" name="start_date" value="{{ start_date.strftime('%Y-%m-%d') }}">
+                <input type="hidden" name="end_date" value="{{ end_date.strftime('%Y-%m-%d') }}">
+                <button type="submit" class="btn btn-sm btn-outline-secondary" title="刷新分析结果">
+                    <i class="bi bi-arrow-clockwise"></i> 刷新分析
+                </button>
+            </form>
+        </div>
+        <div class="card-body">
+            <div class="alert alert-info">
+                <h6 class="alert-heading"><i class="bi bi-info-circle me-2"></i> 周期分析</h6>
+                <p>
+                    {% if weekly_data.averages.calories > 0 %}
+                    在{{ start_date.strftime('%Y年%m月%d日') }}至{{ end_date.strftime('%Y年%m月%d日') }}期间，您平均每天摄入{{ weekly_data.averages.calories|round|int }}千卡热量
+                    {% if calorie_goal %}
+                        {% if weekly_data.averages.calories > calorie_goal * 1.1 %}
+                        ，超出了您{{ calorie_goal|round|int }}千卡的目标热量。建议适当控制饮食量，尤其是减少高热量、高脂肪食物的摄入。
+                        {% elif weekly_data.averages.calories < calorie_goal * 0.9 %}
+                        ，低于您{{ calorie_goal|round|int }}千卡的目标热量。如果您的目标是减重，这是一个不错的开始，但请确保摄入足够的营养素。如果不是减重目标，建议适当增加食物摄入。
+                        {% else %}
+                        ，接近您{{ calorie_goal|round|int }}千卡的目标热量，这是良好的控制！
+                        {% endif %}
+                    {% endif %}
+                    
+                    在宏营养素方面，您的平均每日摄入为{{ weekly_data.averages.protein|round|int }}克蛋白质、{{ weekly_data.averages.carbs|round|int }}克碳水化合物和{{ weekly_data.averages.fat|round|int }}克脂肪。
+                    {% endif %}
+                </p>
+                
+                <hr>
+                <h6 class="alert-heading"><i class="bi bi-lightbulb me-2"></i> 饮食建议</h6>
+                <p>
+                    {% if general_advice %}
+                        {{ general_advice|safe }}
+                    {% elif weekly_data.averages.calories > 0 %}
+                    {% set protein_pct = weekly_data.averages.protein * 4 / weekly_data.averages.calories * 100 if weekly_data.averages.calories else 0 %}
+                    {% set carbs_pct = weekly_data.averages.carbs * 4 / weekly_data.averages.calories * 100 if weekly_data.averages.calories else 0 %}
+                    {% set fat_pct = weekly_data.averages.fat * 9 / weekly_data.averages.calories * 100 if weekly_data.averages.calories else 0 %}
+                    
+                    根据您的营养摄入情况，我们有以下建议：
+                    <ul>
+                        {% if protein_pct < 15 %}
+                        <li>您的蛋白质摄入偏低（仅占总热量的{{ protein_pct|round|int }}%），建议增加鱼肉、禽肉、豆类等富含优质蛋白的食物。</li>
+                        {% elif protein_pct > 35 %}
+                        <li>您的蛋白质摄入偏高（占总热量的{{ protein_pct|round|int }}%），可以适当减少，并确保足够摄入其他宏营养素。</li>
+                        {% endif %}
+                        
+                        {% if carbs_pct < 40 %}
+                        <li>您的碳水化合物摄入偏低（仅占总热量的{{ carbs_pct|round|int }}%），可以适当增加全谷物、水果等健康碳水来源。</li>
+                        {% elif carbs_pct > 70 %}
+                        <li>您的碳水化合物摄入偏高（占总热量的{{ carbs_pct|round|int }}%），建议控制精制碳水摄入，增加蛋白质和健康脂肪。</li>
+                        {% endif %}
+                        
+                        {% if fat_pct < 15 %}
+                        <li>您的脂肪摄入偏低（仅占总热量的{{ fat_pct|round|int }}%），可以适当添加橄榄油、坚果、鱼油等健康脂肪。</li>
+                        {% elif fat_pct > 35 %}
+                        <li>您的脂肪摄入偏高（占总热量的{{ fat_pct|round|int }}%），建议减少油炸食品和高饱和脂肪食物的摄入。</li>
+                        {% endif %}
+                    </ul>
+                    {% else %}
+                    您在选定的时间范围内没有足够的饮食记录。为了获得更准确的分析和建议，请记录您的日常饮食。
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+
+<script>
+// 准备周趋势数据
+const weeklyData = {
+    days: {{ date_labels|tojson }},
+    calories: {{ daily_calories|tojson }}
+};
+
+// 准备营养素趋势数据
+const weeklyNutritionData = {
+    actual: {
+        protein: {{ daily_protein|tojson }},
+        fat: {{ daily_fat|tojson }}, 
+        carbs: {{ daily_carbs|tojson }},
+        fiber: {{ weekly_data.averages.fiber|default(0, true)|round|int }},
+        sugar: {{ weekly_data.averages.sugar|default(0, true)|round|int }}
+    },
+    recommended: {
+        protein: 56,
+        fat: 65,
+        carbs: 275,
+        fiber: 25,
+        sugar: 25
+    }
+};
+
+// 数据验证
+function isArrayValid(arr) {
+    return Array.isArray(arr) && arr.length > 0;
+}
+
+// 页面加载后初始化图表
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('页面加载完成，正在初始化图表');
+    
+    // 验证数据
+    const hasValidCalories = isArrayValid(weeklyData.days) && isArrayValid(weeklyData.calories);
+    console.log('热量数据有效:', hasValidCalories, 
+                '天数:', weeklyData.days ? weeklyData.days.length : 0, 
+                '热量值:', weeklyData.calories ? weeklyData.calories.length : 0);
+    
+    const hasValidNutrients = isArrayValid(weeklyNutritionData.actual.protein) && 
+                             isArrayValid(weeklyNutritionData.actual.carbs) && 
+                             isArrayValid(weeklyNutritionData.actual.fat);
+    console.log('营养素数据有效:', hasValidNutrients);
+    
+    // 初始化周趋势图表
+    initWeeklyReportCharts();
+});
+</script>
+{% endblock %} 
